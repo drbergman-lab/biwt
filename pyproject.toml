@@ -15,7 +15,7 @@ authors = [
     { name = "Paul Macklin", email = "macklinp@iu.edu" }
 ]
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.11"
 license = { text = "BSD-3-Clause" }
 keywords = [
     "PhysiCell",
@@ -28,10 +28,10 @@ classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Science/Research",
     "License :: OSI Approved :: BSD License",
-    "Programming Language :: Python :: 3.9",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Scientific/Engineering :: Bio-Informatics",
 ]
 
@@ -40,9 +40,6 @@ classifiers = [
 dependencies = [
     "numpy>=1.22",
     "pandas>=1.4",
-    # core/templates.py reads the host's and the user's TOML template files at
-    # runtime; stdlib tomllib is 3.11+, so 3.9/3.10 need the tomli backport.
-    "tomli>=1.2; python_version < '3.11'",
 ]
 
 # Surfaced on the PyPI project page — the entry point for host applications

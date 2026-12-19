@@ -4,6 +4,27 @@ Session-level notes and decisions. Unlike the PRD (specification) and README (co
 
 ---
 
+## 2026-12-19: R paths passed as values; Python 3.11–3.14
+
+**R paths.** The Seurat branch of `_load_r_file` re-read the file through R
+source built by string interpolation (`readRDS("{file_path}")`). R parses
+that literal, so a Windows path (`C:\Users\...`, where `\U` is an escape)
+or a path with a quote broke the import. The object is already in hand from
+`base.readRDS` / `base.load`, so it is now bound to a fixed R variable and
+converted from there: the path reaches R only as a function argument, the
+file is read once instead of twice, and the workspace object's name is no
+longer spliced into R code either. Paths are made absolute with
+`os.path.abspath` before they go to R.
+
+**Python versions.** 3.9 and 3.10 dropped; CI tests 3.11–3.14. With 3.11 as
+the floor, stdlib `tomllib` is always present, so the `tomli` backport (see
+2026-07-09 below) is gone from the dependencies. The `seurat` CI job's
+comment said not to add `biwt[gui]` over conda PyQt5, but its conda env has
+never carried Qt and `test_session.py` imports `biwt.gui`, so the job does
+need pip's PyQt5; the comment now says so.
+
+---
+
 ## 2026-07-23 (later): data-unit→host-unit scale factor (supersedes the "no conversion" notes below)
 
 The parse-only, no-conversion stance below was intentionally reversed after a

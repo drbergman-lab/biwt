@@ -36,16 +36,8 @@ def load_templates_from_file(path: str) -> dict[str, str]:
     would otherwise travel all the way to the host and fail there, long after
     the file that caused it is out of sight.
     """
-    try:
-        import tomllib
-    except ImportError:
-        try:
-            import tomli as tomllib  # type: ignore[no-redef]  # 3.9/3.10 fallback
-        except ImportError as exc:
-            raise ImportError(
-                "Python < 3.11 requires 'tomli' to load template files. "
-                "Install it with: pip install tomli"
-            ) from exc
+    import tomllib
+
     with open(path, "rb") as f:
         data = tomllib.load(f)
 

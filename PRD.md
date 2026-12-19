@@ -515,11 +515,12 @@ When BIWT cannot complete a step:
 
 ## Packaging and Environment
 
-- Python >= 3.9 required.
+- Python >= 3.11 required.
 - `biwt.__version__` reads the installed distribution metadata, so `pyproject.toml` stays the single source of the version (a source tree that was never installed reports `0.0.0+unknown`). It is public API: a host may display or record it. BIWT surfaces it itself on the walkthrough's home screen — the one place it is visible when BIWT is embedded as a host tab, since an embedded widget's window title is never drawn — and in the window title for standalone use.
-- The wheel ships **no framework-specific data**: no cell templates, no XML scaffold. The only package data is the GUI's icons. `tomli` remains a hard dependency on 3.9/3.10 because template files supplied by the host or the user are read at runtime (stdlib `tomllib` is 3.11+).
+- The wheel ships **no framework-specific data**: no cell templates, no XML scaffold. The only package data is the GUI's icons. Template files supplied by the host or the user are read at runtime with the standard library's `tomllib`, so reading them needs no extra dependency.
 - `anndata >= 0.12.2` required for `.h5ad` support (optional pip extra: `biwt[anndata]`).
 - `rpy2` + `anndata2ri` required for R object support (optional pip extra: `biwt[seurat]`), plus a working R with `Seurat` and `SingleCellExperiment`. Setup recipe and troubleshooting live in the docs site (`docs/getting-started/`).
+- An R file's path reaches R only as a function argument, never spliced into R source, so any path a file browser returns loads: Windows backslashes, spaces and quotes included.
 - `[project.urls]` in `pyproject.toml` publishes Homepage / Repository / Documentation / Issues so the PyPI page links back to the repo and docs.
 - Documentation is a MkDocs Material site under `docs/`, built and deployed to GitHub Pages by `.github/workflows/docs.yml` on push to `main`. The build runs with `--strict`, so a broken internal link or a nav entry pointing at a missing file fails CI. The API reference is generated from docstrings by mkdocstrings, which means docstring formatting errors are build failures too. Optional pip extra: `biwt[docs]`.
 - Performance targets are non-blocking for this release; no specific throughput constraints are defined.
