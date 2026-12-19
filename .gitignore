@@ -32,6 +32,7 @@ env/
 
 # R test fixtures regenerated on every CI run (see tests/fixtures/make_fixtures.R)
 tests/fixtures/toy_*.rds
+tests/fixtures/toy_*.RData
 # Coverage data, when run from the repo root
 /.coverage
 

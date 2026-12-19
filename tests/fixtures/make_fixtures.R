@@ -1,5 +1,5 @@
 #!/usr/bin/env Rscript
-# Generates the toy Seurat .rds fixture consumed by the Python test suite
+# Generates the toy Seurat .rds and .RData fixtures consumed by the Python test suite
 # (via rpy2) to exercise BIWT's .rds import code path.
 #
 # Run from the repo root: Rscript tests/fixtures/make_fixtures.R
@@ -24,5 +24,10 @@ coldata <- data.frame(group = rep(c("A", "B"), 5), row.names = colnames(counts))
 # --- Seurat ---
 seu <- CreateSeuratObject(counts = counts, meta.data = coldata)
 saveRDS(seu, file.path(out_dir, "toy_seurat.rds"))
+
+# --- R workspace: the Seurat object plus a non-dataset object, so loading has
+# to pick the dataset out of the workspace by class ---
+annotations <- data.frame(note = "not a dataset")
+save(seu, annotations, file = file.path(out_dir, "toy_seurat.RData"))
 
 cat("Wrote fixtures to", out_dir, "\n")

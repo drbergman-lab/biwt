@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import dataclasses
 import os
+import shutil
 import sys
 from pathlib import Path
 
@@ -102,6 +103,24 @@ class TestDataLoader:
         if not os.path.exists(SEURAT_RDS):
             pytest.skip("run tests/fixtures/make_fixtures.R to generate the toy Seurat fixture")
         data = data_loader.load(SEURAT_RDS)
+        assert data.n_cells == TOY_N_CELLS
+        assert not data.has_spatial
+
+    @pytest.mark.parametrize("fixture", ["toy_seurat.rds", "toy_seurat.RData"])
+    def test_load_seurat_from_awkward_path(self, tmp_path, fixture):
+        # Real R, with a folder name that would break R code built by pasting
+        # the path in (a space, an apostrophe and double quotes). The .RData
+        # also holds a second, non-dataset object, so the workspace pick runs.
+        pytest.importorskip("rpy2")
+        pytest.importorskip("anndata2ri")
+        src = FIXTURES / fixture
+        if not src.exists():
+            pytest.skip("run tests/fixtures/make_fixtures.R to generate the toy Seurat fixtures")
+        folder = tmp_path / "unit 1" / "it's \"here\""
+        folder.mkdir(parents=True)
+        dest = folder / fixture
+        shutil.copy(src, dest)
+        data = data_loader.load(str(dest))
         assert data.n_cells == TOY_N_CELLS
         assert not data.has_spatial
 
