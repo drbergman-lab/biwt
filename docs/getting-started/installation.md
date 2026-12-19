@@ -2,7 +2,7 @@
 
 BIWT's core install reads `.csv` and nothing else. Every other format is an optional extra.
 
-Python 3.9 or newer is required.
+Python 3.11 or newer is required.
 
 | Install | Adds |
 | --- | --- |

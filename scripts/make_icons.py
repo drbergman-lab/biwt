@@ -4,7 +4,7 @@
     python scripts/make_icons.py --src DIR
 
 Requires Pillow, which the dev and docs installs already pull in. The masters are
-gitignored; see CLAUDE.md for which one feeds which asset, and why.
+gitignored; see AGENTS.md for which one feeds which asset, and why.
 """
 
 from __future__ import annotations

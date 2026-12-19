@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import dataclasses
 import os
+import shutil
 import sys
 from pathlib import Path
 
@@ -105,6 +106,24 @@ class TestDataLoader:
         assert data.n_cells == TOY_N_CELLS
         assert not data.has_spatial
 
+    @pytest.mark.parametrize("fixture", ["toy_seurat.rds", "toy_seurat.RData"])
+    def test_load_seurat_from_awkward_path(self, tmp_path, fixture):
+        # Real R, with a folder name that would break R code built by pasting
+        # the path in (a space, an apostrophe and double quotes). The .RData
+        # also holds a second, non-dataset object, so the workspace pick runs.
+        pytest.importorskip("rpy2")
+        pytest.importorskip("anndata2ri")
+        src = FIXTURES / fixture
+        if not src.exists():
+            pytest.skip("run tests/fixtures/make_fixtures.R to generate the toy Seurat fixtures")
+        folder = tmp_path / "unit 1" / "it's \"here\""
+        folder.mkdir(parents=True)
+        dest = folder / fixture
+        shutil.copy(src, dest)
+        data = data_loader.load(str(dest))
+        assert data.n_cells == TOY_N_CELLS
+        assert not data.has_spatial
+
     def test_load_ann_data(self):
         data = data_loader.load(ANN_DATA)
         assert data.n_cells == 3180
@@ -178,14 +197,90 @@ class TestLoadErrorDocsPointer:
 
     def test_docs_base_url_matches_pyproject(self):
         # The PyPI "Documentation" link and the in-app links must not drift apart.
-        try:
-            import tomllib
-        except ModuleNotFoundError:      # Python 3.9 / 3.10
-            import tomli as tomllib
+        import tomllib
         repo_root = Path(__file__).resolve().parents[1]
         with open(repo_root / "pyproject.toml", "rb") as f:
             urls = tomllib.load(f)["project"]["urls"]
         assert urls["Documentation"] == DOCS_BASE_URL
+
+
+# ---------------------------------------------------------------------------
+# R file paths reach R as values
+#
+# A path spliced into R source breaks on a Windows path (R reads "\U" in
+# C:\Users as an escape) or on a quote in a folder name. These drive the
+# loader against a stand-in rpy2 stack and check the path only ever travels
+# as a function argument, never inside R code.
+# ---------------------------------------------------------------------------
+
+class TestRPathsReachRAsValues:
+    AWKWARD_PATHS = [
+        r"C:\Users\me\Documents\unit 1\sample.rds",
+        'results/"final" run/sample.rds',
+        r"C:\Users\me\it's here\sample.RData",
+    ]
+
+    def _fake_r_stack(self, monkeypatch, classname):
+        calls = {"readRDS": [], "load": [], "r_code": [], "globalenv": {}}
+        robj = SimpleNamespace(rclass=(classname,))
+
+        class Env(dict):
+            pass
+
+        def readRDS(path):
+            calls["readRDS"].append(path)
+            return robj
+
+        def load(path, envir):
+            calls["load"].append(path)
+            envir["dataset"] = robj
+
+        def reval(code):
+            calls["r_code"].append(code)
+            if code.startswith("new.env"):
+                return Env()
+            return "sce"
+
+        base = SimpleNamespace(readRDS=readRDS, load=load, ls=lambda env: list(env))
+        packages = SimpleNamespace(importr=lambda name: base)
+        robjects = SimpleNamespace(r=reval, globalenv=calls["globalenv"], packages=packages)
+        anndata2ri = SimpleNamespace(activate=lambda: None, rpy2py=lambda obj: "adata")
+        monkeypatch.setitem(sys.modules, "anndata2ri", anndata2ri)
+        monkeypatch.setitem(sys.modules, "rpy2", SimpleNamespace(robjects=robjects))
+        monkeypatch.setitem(sys.modules, "rpy2.robjects", robjects)
+        monkeypatch.setitem(sys.modules, "rpy2.robjects.packages", packages)
+        monkeypatch.setattr(data_loader, "_extract_visium_microns_per_pixel", lambda a: None)
+        monkeypatch.setattr(
+            data_loader, "_from_anndata_object", lambda adata, path, **kw: adata
+        )
+        return calls, robj
+
+    @pytest.mark.parametrize("path", AWKWARD_PATHS)
+    @pytest.mark.parametrize("classname", ["Seurat", "SingleCellExperiment"])
+    def test_path_is_passed_as_an_argument_not_as_code(self, monkeypatch, path, classname):
+        calls, robj = self._fake_r_stack(monkeypatch, classname)
+        assert data_loader.load(path) == "adata"
+
+        expected = os.path.abspath(path)
+        read = calls["readRDS"] if path.endswith(".rds") else calls["load"]
+        assert read == [expected]
+        # The awkward characters arrive intact, as data.
+        assert ("\\" in path) == ("\\" in read[0])
+        assert ('"' in path) == ('"' in read[0])
+        # No R source text carries the path, or any part of it that R could misparse.
+        for code in calls["r_code"]:
+            assert "sample" not in code
+            assert "\\" not in code
+
+    @pytest.mark.parametrize("suffix", [".rds", ".rda"])
+    def test_seurat_object_is_converted_without_being_read_again(self, monkeypatch, suffix):
+        calls, robj = self._fake_r_stack(monkeypatch, "Seurat")
+        data_loader.load(r"C:\Users\me\sample" + suffix)
+
+        # Read once; the conversion works on the object already in hand.
+        assert len(calls["readRDS"]) + len(calls["load"]) == 1
+        assert calls["globalenv"][data_loader._R_SEURAT_VAR] is robj
+        assert f"as.SingleCellExperiment({data_loader._R_SEURAT_VAR})" in calls["r_code"]
 
 
 # ---------------------------------------------------------------------------

@@ -16,6 +16,7 @@ core logic never needs to know the source format.
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
@@ -242,6 +243,10 @@ def _load_h5ad(file_path: str) -> BiwtData:
 _SCE_CLASSES = ("SingleCellExperiment", "SpatialExperiment", "SummarizedExperiment")
 _R_DATASET_CLASSES = _SCE_CLASSES + ("Seurat",)
 
+# R global variable that holds a Seurat object while it is converted. Fixed and
+# BIWT-owned, so it is the only name that ever appears in R source text.
+_R_SEURAT_VAR = ".biwt_seurat"
+
 
 def _pick_workspace_object(env, obj_names: list, file_path: str) -> str:
     """Return the name of the single loadable dataset in an R workspace.
@@ -292,11 +297,15 @@ def _load_r_file(file_path: str, suffix: str) -> BiwtData:
     (``save`` / ``load``); the one of a supported class is used, and anything
     ambiguous is refused with the reason.  The extension is matched lowercased,
     so the conventional ``.RData`` spelling works.
+
+    The path reaches R only as a function argument, never spliced into R
+    source, so whatever a file browser hands back — a Windows path full of
+    backslashes, a folder name with a quote in it — is read as the path it is.
     """
     try:
         import anndata2ri
         from rpy2.robjects.packages import importr
-        from rpy2.robjects import r as reval
+        from rpy2.robjects import globalenv, r as reval
     except ImportError:
         raise LoadError(
             "rpy2 and anndata2ri are required for R files.\n"
@@ -311,16 +320,19 @@ def _load_r_file(file_path: str, suffix: str) -> BiwtData:
             f"anndata2ri activation failed: {e}", docs_url=TROUBLESHOOTING_DOCS_URL
         ) from e
 
+    # Absolute, in the platform's own form; R takes either separator.
+    r_path = os.path.abspath(os.fspath(file_path))
+
     try:
         base = importr("base")
 
         if suffix == ".rds":
             # readRDS returns the object directly
-            robj = base.readRDS(file_path)
+            robj = base.readRDS(r_path)
         else:
             # load() reads into an environment; pick the dataset out of it
             env = reval("new.env(parent = emptyenv())")
-            base.load(file_path, envir=env)
+            base.load(r_path, envir=env)
             obj_names = list(base.ls(env))
             if not obj_names:
                 raise LoadError(f"No objects found in R workspace '{file_path}'.")
@@ -333,14 +345,17 @@ def _load_r_file(file_path: str, suffix: str) -> BiwtData:
             adata = anndata2ri.rpy2py(robj)
         elif classname == "Seurat":
             reval("library(Seurat)")
-            # Re-read via R string evaluation so Seurat's conversion method is
-            # available; funnel through the same anndata2ri path afterwards.
-            if suffix == ".rds":
-                reval(f'x <- readRDS("{file_path}")')
-            else:
-                reval(f'load("{file_path}"); x <- get("{ws_name}")')
-            adata = reval("as.SingleCellExperiment(x)")
-            adata = anndata2ri.rpy2py(adata)
+            # Convert the object already read, now that Seurat's conversion
+            # method is loaded. It is bound to a fixed R variable rather than
+            # re-read by path, so neither the path nor the workspace object's
+            # name is ever parsed as R code. Then funnel through the same
+            # anndata2ri path as a SingleCellExperiment.
+            globalenv[_R_SEURAT_VAR] = robj
+            try:
+                sce = reval(f"as.SingleCellExperiment({_R_SEURAT_VAR})")
+            finally:
+                reval(f"rm({_R_SEURAT_VAR})")
+            adata = anndata2ri.rpy2py(sce)
         else:
             raise LoadError(
                 f"R object class '{classname}' is not supported. "

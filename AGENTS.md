@@ -1,4 +1,4 @@
-# Claude Agent Guide (BIWT)
+# Agent Guide (BIWT)
 
 ## About the User
 Assistant professor working on computational modeling of cancer-immune interactions, mechanistic modeling, and agent-based modeling frameworks. Lead developer of this package.
@@ -137,14 +137,13 @@ A feature or fix is complete when ALL of the following are satisfied:
 1. **Code**: Implementation is clean, minimal, and follows existing conventions.
 2. **Edge cases**: Known edge cases are handled (empty data, missing columns, duplicate names, unit mismatches, etc.).
 3. **Tests**: New or modified behavior has corresponding tests in `tests/`. All tests pass (`PYTHONPATH=src python -m pytest tests/ -v`).
-4. **Documentation**: PRD.md updated with behavioral spec and acceptance criteria. README.md implementation status updated. progress.md updated with session decisions.
+4. **Documentation**: PRD.md updated with behavioral spec and acceptance criteria. README.md implementation status updated.
 5. **No regressions**: Existing tests still pass.
 6. **Host handoff**: A change to `BiwtInput`, `BiwtResult` or `create_biwt_widget` comes with a note telling a host what to edit. BIWT does not test against a host, and a host is not gated on BIWT.
 
 ## Key Documents
 - [PRD.md](PRD.md) — Product Requirements Document (what BIWT should do)
 - [README.md](README.md) — Package overview and implementation status
-- [progress.md](progress.md) — Session-level decisions and reasoning
 
 ## Common Pitfalls
 - BIWT never writes to disk — the host is responsible for all file I/O.

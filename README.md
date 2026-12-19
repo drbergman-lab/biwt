@@ -159,16 +159,16 @@ mkdocs.yml
 - [x] Overwrite/Append/Browse/Cancel dialog for CSV output
 - [x] Append handles extra columns in existing CSV
 - [x] Session reset on reimport
-- [x] `tomli` in core dependencies (fixes import crash on Python 3.9/3.10)
 - [x] Step predicate extraction for testability
 - [x] `[project.urls]` metadata so the PyPI page links to the repo, docs, and issues
 - [x] Project mark: window icon on the widget and every step window, docs logo and favicon, README header (`scripts/make_icons.py` derives them)
 - [x] MkDocs Material documentation site published to GitHub Pages by `.github/workflows/docs.yml`
 - [x] Docs: user guide (all wizard steps), recipes (Visium / non-spatial / spot deconvolution), host-integration guide, mkdocstrings API reference
 - [x] `LoadError.docs_url`: environment-related import failures link to the setup docs from the "Import failed" dialog; file-related failures stay plain text. Missing dependencies point at the install page, broken R stacks at troubleshooting
+- [x] R file paths reach R as function arguments, so Windows paths and paths with quotes load
 - [x] pyproject.toml extras for anndata/seurat/dev dependencies
-- [x] CI pipeline (GitHub Actions, Python 3.9–3.12)
-- [x] CI: R-dependent `.rds` tests run in a dedicated `seurat` job that provisions R, Seurat, and SingleCellExperiment from conda across Python 3.9–3.12; `tests/fixtures/make_fixtures.R` regenerates the fixture each run so it cannot drift against the resolved R version
+- [x] CI pipeline (GitHub Actions, Python 3.11–3.14)
+- [x] CI: R-dependent `.rds` tests run in a dedicated `seurat` job that provisions R, Seurat, and SingleCellExperiment from conda across Python 3.11–3.14; `tests/fixtures/make_fixtures.R` regenerates the fixture each run so it cannot drift against the resolved R version
 - [x] Full suite green (one `.rds` test skips locally without the R stack; the `seurat` CI job runs it)
 
 ### In Progress
@@ -186,5 +186,4 @@ mkdocs.yml
 
 - [Documentation site](https://drbergman-lab.github.io/biwt/) — user guide, recipes, integration guide, API reference (source in [docs/](docs/))
 - [PRD.md](PRD.md) — Product requirements (behavioral specs, acceptance criteria)
-- [progress.md](progress.md) — Session decisions and reasoning
-- [CLAUDE.md](CLAUDE.md) — Claude agent guide for this repo
+- [AGENTS.md](AGENTS.md) — agent guide for this repo

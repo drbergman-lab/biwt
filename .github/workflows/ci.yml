@@ -13,12 +13,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.9", "3.10", "3.11", "3.12"]
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
@@ -38,13 +38,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.9", "3.10", "3.11", "3.12"]
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
 
     defaults:
       run:
         shell: bash -el {0}   # login shell so the conda env stays activated
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Set up conda R stack (prebuilt binaries)
         uses: mamba-org/setup-micromamba@v2
@@ -65,7 +65,9 @@ jobs:
 
       - name: Install BIWT with dev + seurat extras
         # rpy2 is already satisfied by conda; this adds anndata2ri (<2) and the
-        # dev/gui/test deps. Do not add biwt[gui] on top of conda PyQt5.
+        # dev/test deps. The conda env carries no Qt, so PyQt5 and matplotlib
+        # come from pip through biwt[dev] (which includes biwt[gui]); the GUI
+        # test modules, test_session.py among them, import biwt.gui.
         run: pip install -e ".[dev,seurat]"
 
       - name: Generate R test fixtures
