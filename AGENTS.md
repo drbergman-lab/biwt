@@ -1,4 +1,4 @@
-# Claude Agent Guide (BIWT)
+# Agent Guide (BIWT)
 
 ## About the User
 Assistant professor working on computational modeling of cancer-immune interactions, mechanistic modeling, and agent-based modeling frameworks. Lead developer of this package.
