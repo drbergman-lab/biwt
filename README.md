@@ -186,5 +186,4 @@ mkdocs.yml
 
 - [Documentation site](https://drbergman-lab.github.io/biwt/) — user guide, recipes, integration guide, API reference (source in [docs/](docs/))
 - [PRD.md](PRD.md) — Product requirements (behavioral specs, acceptance criteria)
-- [progress.md](progress.md) — Session decisions and reasoning
 - [CLAUDE.md](CLAUDE.md) — Claude agent guide for this repo

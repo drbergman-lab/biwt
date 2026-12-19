@@ -536,7 +536,7 @@ All of the following must be satisfied before a release is published:
 3. A manual end-to-end run from data import through to CSV output completes without error.
 4. A legacy behavior parity checklist is verified against the original BIWT implementation.
 5. No regressions in non-BIWT Studio workflows (Studio operates normally without `--biwt`).
-6. Documentation updated: this PRD, `biwt/README.md`, and `biwt/progress.md`.
+6. Documentation updated: this PRD and `biwt/README.md`.
 
 ---
 
