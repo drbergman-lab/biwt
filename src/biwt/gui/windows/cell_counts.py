@@ -371,4 +371,5 @@ class CellCountsWindow(BiwinformaticsWalkthroughWindow):
         # cell_type_map and cell_templates, it just places no cells.  Deleting it
         # at the edit step is how to take it out of the result entirely.
         s.cell_counts_confirmed = True
+        s.cell_counts_mode = ("data", "proportion", "confluence", "manual")[mode]
         self.walkthrough.advance()

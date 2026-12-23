@@ -59,6 +59,8 @@ biwt_input = BiwtInput(preferred_domain=domain)
 def on_complete(result):
     # result.coordinates is a DataFrame with columns: x, y, z, type
     result.to_csv("config/cells.csv")
+    # every choice the user made, step by step
+    result.decisions_to_json("config/decisions.json")
 
 app = QApplication(sys.argv)
 apply_light_palette(app) 
@@ -149,7 +151,8 @@ mkdocs.yml
 - [x] Coordinate placement (spatial scaling, random placement)
 - [x] Cell-type rows stay aligned however many types there are: the positions step's checkbox/Undo list and the cell-counts table are grids, so each name shares a row with its own controls
 - [x] Cell templates from the landing screen's library (seeded by the host, editable by the user, carried across imports) or loaded at the step; the step is always shown and always skippable
-- [x] BiwtResult assembly (coordinates, cell_type_map, domain, cell_templates)
+- [x] BiwtResult assembly (coordinates, cell_type_map, domain, cell_templates, decisions)
+- [x] `BiwtResult.decisions`: the user's final answer at each step — including each placement's shape and parameters — as JSON-ready data; `decisions_to_json(path)` writes it
 - [x] BIWT generates no framework XML and ships no framework-specific data — the host owns both
 - [x] `BiwtResult` carries no output path — the host owns *where* results go; `to_csv(path)` writes and records nothing
 - [x] 3-D spatial plot ⇧-drag writes the correct extent slots (the 3-D layout is `(x0, y0, z0, width, height, depth)`, not the 2-D `(x0, y0, width, height)`)

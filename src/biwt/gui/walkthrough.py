@@ -67,6 +67,7 @@ from biwt.core.data_loader import (
 from biwt.core import domain as domain_module
 from biwt.core import templates as core_templates
 from biwt.core.cell_types import alpha_key, resolve_name_matcher
+from biwt.core.decisions import build_decisions
 from biwt.core.positioning import build_ic_dataframe
 from biwt.gui.widgets import (
     biwt_icon,
@@ -832,12 +833,20 @@ class WalkthroughSession:
     cell_types_final: Optional[list] = None          # per-cell final types
     cell_counts: Optional[dict] = None               # type → int count
     cell_counts_confirmed: bool = False              # True after CellCountsWindow
+    # How the user set the counts: "data", "proportion", "confluence" or "manual".
+    # None when the CellCounts step did not run (spatial data keeps every cell).
+    cell_counts_mode: Optional[str] = None
     cell_volume: Optional[dict] = None               # type → float µm³
 
     # ---- after positions step --------------------------------------------
     coords_by_type: dict = field(default_factory=dict)  # type → (N,3) ndarray
     plotted_cell_types_per_spot: list = field(default_factory=list)  # spot-deconv records
     positions_set: bool = False
+    # final type → the placements that produced its cells, in the order made:
+    # [{"plotter", "dimensions", "parameters", "n_cells", ...}].  Kept beside
+    # coords_by_type because the shape and its numbers live only on the window;
+    # the coordinates alone cannot say how the user chose them.
+    placements: dict = field(default_factory=dict)
 
     # ---- cell-template library -------------------------------------------
     # Template files currently in play: set at import from the landing screen's
@@ -1210,8 +1219,9 @@ _STEP_FIELDS: dict[str, list[str]] = {
         "spatial_data_final", "cell_prob_feature_dicts_final", "cell_counts",
         "cell_volume",
     ],
-    "CellCounts": ["cell_counts_confirmed"],
-    "Positions": ["positions_set", "coords_by_type", "plotted_cell_types_per_spot"],
+    "CellCounts": ["cell_counts_confirmed", "cell_counts_mode"],
+    "Positions": ["positions_set", "coords_by_type", "plotted_cell_types_per_spot",
+                  "placements"],
     "LoadCellTemplates": ["templates_assigned", "cell_templates"],
 }
 
@@ -1844,6 +1854,7 @@ class BioinformaticsWalkthrough(QWidget):
             cell_type_map=s.resolved_cell_type_map(),
             domain_used=s.effective_domain,
             cell_templates=s.cell_templates,
+            decisions=build_decisions(s, biwt_version=__version__),
         )
         self.on_complete(result)
         self._allow_import(True)

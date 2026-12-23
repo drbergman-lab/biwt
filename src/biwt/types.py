@@ -17,6 +17,7 @@ Keeping these in one file makes the host ↔ package interface easy to audit.
 
 from __future__ import annotations
 
+import json
 import logging
 import math
 from dataclasses import dataclass, field, replace
@@ -269,6 +270,12 @@ class BiwtResult:
         rather than assuming full coverage.  Two types may carry the same
         ``name`` from different files — ``path`` and ``name`` together identify
         a template, ``name`` alone does not.
+    decisions:
+        The user's final answer at every walkthrough step — file, column,
+        deletions, merges, renames, count mode, domain and scale, each
+        placement's shape and parameters, templates — as a JSON-ready ``dict``.
+        Steps that did not run are present with ``"shown": false``.  Write it
+        with :meth:`decisions_to_json`.  ``{}`` only on a result built by hand.
 
     Notes
     -----
@@ -281,6 +288,8 @@ class BiwtResult:
     domain_used: DomainSpec
     # final cell-type name → (toml path, template name, template content)
     cell_templates: dict = field(default_factory=dict)
+    # the user's final answer at each step; see biwt.core.decisions
+    decisions: dict = field(default_factory=dict)
 
     def to_csv(self, path: str) -> None:
         """Write ``coordinates`` to *path* as a four-column ``x,y,z,type`` CSV.
@@ -289,3 +298,12 @@ class BiwtResult:
         not recorded on the result.  BIWT does not choose where anything goes.
         """
         self.coordinates[["x", "y", "z", "type"]].to_csv(path, index=False)
+
+    def decisions_to_json(self, path: str) -> None:
+        """Write ``decisions`` to *path* as indented UTF-8 JSON.
+
+        Like :meth:`to_csv`, a convenience: the host chooses the path.
+        """
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(self.decisions, fh, indent=2, ensure_ascii=False)
+            fh.write("\n")

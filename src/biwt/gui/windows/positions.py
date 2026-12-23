@@ -34,6 +34,12 @@ from biwt.types import DomainSource
 _UNDO_GAP = 8
 
 
+def _param_key(label: str) -> str:
+    """A parameter box's label as a plain key: ``"θ1 (°)"`` → ``"theta1_deg"``."""
+    return (label.replace("θ", "theta").replace("ϕ", "phi")
+                 .replace(" (°)", "_deg").strip())
+
+
 # ---------------------------------------------------------------------------
 # PositionsWindow
 # ---------------------------------------------------------------------------
@@ -64,6 +70,7 @@ class PositionsWindow(BiwinformaticsWalkthroughWindow):
         # Initialize coords_by_type for all cell types
         s.coords_by_type = {ct: np.empty((0, 3)) for ct in s.cell_types_list_final}
         s.plotted_cell_types_per_spot = []
+        s.placements = {}
 
         # Color map
         _colors = [
@@ -605,6 +612,7 @@ class PositionsWindow(BiwinformaticsWalkthroughWindow):
     def _undo_cell_type(self, ct: str, undo_all_flag: bool = False) -> None:
         s = self.walkthrough.session
         s.coords_by_type[ct] = np.empty((0, 3))
+        s.placements.pop(ct, None)
         # A zero-count type has nothing to place, so undo must not put it back
         # into the "waiting to be placed" state.
         self.checkbox_dict[ct].setEnabled(self._is_placeable(ct))
@@ -1526,6 +1534,8 @@ class PositionsWindow(BiwinformaticsWalkthroughWindow):
     def plot_cell_pos(self) -> None:
         self.preview_constrained_to_axes = False
         n_per_spot = self.num_box.value() if hasattr(self, "num_box") else 1
+        s = self.walkthrough.session
+        before = {ct: len(arr) for ct, arr in s.coords_by_type.items()}
 
         bid = self.cell_pos_button_group.checkedId()
         if bid == self.spatial_plotter_id:
@@ -1534,6 +1544,7 @@ class PositionsWindow(BiwinformaticsWalkthroughWindow):
             for ct, cb in self.checkbox_dict.items():
                 if cb.isChecked():
                     self._plot_single_cell_type(ct)
+        self._record_placements(before, bid, n_per_spot)
 
         self.canvas.update()
         self.canvas.draw()
@@ -1541,6 +1552,34 @@ class PositionsWindow(BiwinformaticsWalkthroughWindow):
 
         # Enable continue when all types placed
         self._refresh_continue_gate()
+
+    def _record_placements(self, before: dict, bid: int, n_per_spot: int) -> None:
+        """Note on the session how each type that just gained cells was placed.
+
+        Judged by what landed rather than by what was checked: a plotter can
+        decline (bad parameters, a sampler that gave up), and a type that placed
+        nothing made no decision worth recording.  The parameters are the values
+        in the parameter boxes, named by their labels — what the user saw and
+        set, not the region after it was clipped to the domain.
+        """
+        s = self.walkthrough.session
+        entry = {
+            "plotter": self._plotter_names[bid] if 0 <= bid < len(self._plotter_names)
+                       else str(bid),
+            "dimensions": 2 if self.plot_is_2d else 3,
+        }
+        if bid != 0:   # Everywhere has no parameters: it is the whole domain
+            labels = [lbl.text() for lbl in self.par_label]
+            entry["parameters"] = {
+                _param_key(label): float(value)
+                for label, value in zip(labels, getattr(self, "current_pars", []))
+            }
+        if bid == self.spatial_plotter_id:
+            entry["cells_per_spot"] = int(n_per_spot)
+        for ct, arr in s.coords_by_type.items():
+            added = len(arr) - before.get(ct, 0)
+            if added > 0:
+                s.placements.setdefault(ct, []).append({**entry, "n_cells": int(added)})
 
     def _plot_spatial(self, n_per_spot: int) -> None:
         s = self.walkthrough.session

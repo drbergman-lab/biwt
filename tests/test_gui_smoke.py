@@ -324,6 +324,7 @@ def test_the_readme_quick_start_runs(qapp, tmp_path, monkeypatch):
         out = tmp_path / "cells.csv"
         result.to_csv(str(out))
         written.append(out)
+        result.decisions_to_json(str(tmp_path / "decisions.json"))
 
     apply_light_palette(qapp)
     widget = create_biwt_widget(biwt_input, on_complete=on_complete)

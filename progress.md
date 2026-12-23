@@ -2253,3 +2253,52 @@ written, so the littleCMS wall-clock trap noted above does not apply to this rou
 The positions checkbox/Undo list and the cell-counts table were side-by-side column layouts whose
 rows drifted apart; both are now one `QGridLayout`, and cell counts has a single header row. The
 positions grid adds the style's layout-item insets to its spacing so macOS keeps the Undo gap.
+
+---
+
+## 2026-11-23: a record of the user's decisions on `BiwtResult`
+
+Hosts asked for a file saying what the user chose, for reproducibility and methods sections.
+
+- **Final answers, not an event log.** The record is read off the session at `_finish`, the same
+  moment and source as the coordinates, so it cannot drift from them. A click log would need a hook
+  in every window and would mostly record answers the user later replaced; it was considered and
+  declined.
+- **BIWT still writes nothing.** `BiwtResult.decisions` is a dict; `decisions_to_json(path)` is a
+  convenience like `to_csv`, and the host picks the path.
+- **Placements were the one gap.** Every other answer already lived on the session; the plotter and
+  its parameters existed only on `PositionsWindow`. `session.placements` now holds them, written in
+  `plot_cell_pos` by comparing per-type cell counts before and after (so a plotter that declines
+  records nothing), cleared by `_undo_cell_type` (which Undo All and the domain-change undo both go
+  through), and listed in `_STEP_FIELDS["Positions"]`. Parameters are keyed by their on-screen labels
+  (`θ1 (°)` → `theta1_deg`) and are what the user set, not the domain-clipped region.
+- **`cell_counts_mode`** added for the same reason: the mode radio lived only on the window.
+- **Template content omitted** from the record — it is already in the file the record names, and
+  would bury the decisions.
+- `"shown": false` on unrun steps so a reader can tell "not asked" from "answered no".
+- `schema_version: 1` so a later change to the shape can be detected by readers.
+
+**Host handoff:** `BiwtResult` gains `decisions` (defaulted, so existing hosts are unaffected) and
+`decisions_to_json(path)`. To save it, a host adds one line to its `on_complete` — in Studio,
+`bin/ics_tab.py::_biwt_complete`, next to where it writes the cells CSV.
+
+
+---
+
+## 2026-12-17: decisions record — package versions instead of `schema_version`
+
+- **`schema_version` removed.** No reader keyed on it, and the record's shape is versioned by
+  `biwt_version` already.
+- **`environment` added**, because what a file loads as depends on the data stack, which changes
+  often: Python, numpy, pandas, anndata, rpy2, anndata2ri (read with `importlib.metadata`, so
+  nothing is imported; `null` if not installed), and `r`.
+- **`r` only when R already ran.** It is filled (R version; Seurat, SeuratObject,
+  SingleCellExperiment, SpatialExperiment, SummarizedExperiment) only if `rpy2.robjects` is in
+  `sys.modules`, i.e. an R file was loaded in this process. Starting R just to log versions would be
+  slow and would fail where R is absent. Versions are read from the R rpy2 bound to, which is the R
+  that actually read the file; a package missing there is `null`. Any R error leaves `r` `null`
+  rather than failing the finish.
+- **Host name and domain `source` removed from the record.** The host's display name is not a
+  decision and the host already knows it; `source` (host / data / user) can be read by comparing
+  `domain_used` with `host.preferred_domain` and `data_domain`, all still in the record. `build_decisions` loses its `host_name` argument.
+  `DomainSpec.source` itself is unchanged on `BiwtResult.domain_used`.
